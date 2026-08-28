@@ -6,9 +6,9 @@ const app = express();
 app.use(express.json());
 
 // --- TUS CREDENCIALES ---
-const TELEGRAM_TOKEN = '8743146055:AAE1VyYsmjXkqjwTpxRg8Bgxgp7IBcbr44M';
-const publicVapidKey = 'B1R1Ij8UkpYDz2jk6Ghnnx8MsrUCK035czjk36ekV5wpBx655WXsl4KrWH4aWbmcpttGkT28j-mM8jHLMDiJ--M';
-const privateVapidKey = '4lcDnCamxNNq6ZjcBxVhqr-nNg2Kj75dbeaSG_fyYYY';
+const TELEGRAM_TOKEN = '8743146055:AAE1VyYsmjXkqjwTpxRg8Bgxgp7IBcbr44M'; // Tu token nuevo
+const publicVapidKey = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuB-5-SqW1v9ceU3dK7kOvdVfc';
+const privateVapidKey = '3PT1Tw-RgZ-R-286VvU2G2tC2h77a87_cO3qF1ZJ1cQ';
 
 // Configurar Web Push con tus llaves VAPID
 webpush.setVapidDetails(
