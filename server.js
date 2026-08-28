@@ -2,11 +2,18 @@ const express = require('express');
 const TelegramBot = require('node-telegram-bot-api');
 const webpush = require('web-push');
 
+// --- GENERADOR DE LLAVES (Quita esto después de copiar tus llaves) ---
+const nuevasLlaves = webpush.generateVAPIDKeys();
+console.log('=== TUS NUEVAS LLAVES VALIDAS ===');
+console.log('PUBLIC KEY:', nuevasLlaves.publicKey);
+console.log('PRIVATE KEY:', nuevasLlaves.privateKey);
+console.log('=================================');
+
 const app = express();
 app.use(express.json());
 
 // --- TUS CREDENCIALES ---
-const TELEGRAM_TOKEN = '8743146055:AAE1VyYsmjXkqjwTpxRg8Bgxgp7IBcbr44M'; // Tu token nuevo
+const TELEGRAM_TOKEN = '8743146055:AAE1VyYsmjXkqjwTpxRg8Bgxgp7IBcbr44M'; 
 const publicVapidKey = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuB-5-SqW1v9ceU3dK7kOvdVfc';
 const privateVapidKey = '3PT1Tw-RgZ-R-286VvU2G2tC2h77a87_cO3qF1ZJ1cQ';
 
