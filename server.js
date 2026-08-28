@@ -5,6 +5,17 @@ const webpush = require('web-push');
 const app = express();
 app.use(express.json());
 
+// --- PERMISOS CORS PARA EVITAR EL ERROR "LOAD FAILED" ---
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+    }
+    next();
+});
+
 // --- TUS CREDENCIALES FINALES Y REALES ---
 const TELEGRAM_TOKEN = '8743146055:AAE1VyYsmjXkqjwTpxRg8Bgxgp7IBcbr44M'; 
 const publicVapidKey = 'BN1XBI7tIkwCShqM8pv3-sDzRwODMCFFn4Rtl3yMcPJul8bXx2hZNv7IHnBLceOOfUlEbXXpUPpX9pFIc82Sg2s';
@@ -24,7 +35,7 @@ let savedSubscriptions = [];
 app.post('/subscribe', (req, res) => {
     const subscription = req.body;
     savedSubscriptions.push(subscription);
-    console.log('¡Nuevo dispositivo suscrito:', subscription);
+    console.log('¡Nuevo dispositivo suscrito!');
     res.status(201).json({ message: 'Suscrito correctamente' });
 });
 
