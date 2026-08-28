@@ -48,7 +48,7 @@ bot.on('message', async (msg) => {
     bot.sendMessage(chatId, `Enviando alerta a ${savedSubscriptions.length} dispositivo(s)...`);
 
     const payload = JSON.stringify({
-        title: 'Alerta del Jefe / Sistema',
+        title: 'ALERTA MTTO MAQUINARIA',
         body: mensajeTexto
     });
 
