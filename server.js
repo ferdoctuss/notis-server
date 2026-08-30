@@ -1,19 +1,14 @@
 const express = require('express');
 const TelegramBot = require('node-telegram-bot-api');
 const webpush = require('web-push');
-const fetch = require('node-fetch'); // Requerido para conectar con JSONBin
 
 const app = express();
 app.use(express.json());
 
-// --- CREDENCIALES DE JSONBIN ---
-const BIN_ID = '6a91bf78f5f4af5e294ea621';
-const MASTER_KEY = '$2a$10$JspdquIfBQ6Ytpk5b91YUeggFUx2xJrbAGLrGPTNkT6tjPnIXqs/2';
-
 // --- PERMISOS CORS PARA EVITAR EL ERROR "LOAD FAILED" ---
 app.use((req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
     if (req.method === 'OPTIONS') {
         return res.sendStatus(200);
@@ -35,48 +30,22 @@ webpush.setVapidDetails(
 
 // Iniciar el Bot de Telegram
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
+let savedSubscriptions = [];
 
-// --- FUNCIONES PARA LA BASE DE DATOS EN LA NUBE (JSONBIN) ---
-async function obtenerSuscripciones() {
-    try {
-        const response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-            headers: { 'X-Master-Key': MASTER_KEY }
-        });
-        const data = await response.json();
-        return data.record.subscriptions || [];
-    } catch (error) {
-        console.error('Error al leer de JSONBin:', error);
-        return [];
-    }
-}
+// --- RUTA PARA QUE UPTIMEROBOT MANTENGA DESPIERTO EL SERVIDOR ---
+app.get('/', (req, res) => {
+    res.status(200).send('Servidor activo y funcionando 🚀');
+});
 
-async function guardarSuscripciones(subs) {
-    try {
-        await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Master-Key': MASTER_KEY
-            },
-            body: JSON.stringify({ subscriptions: subs })
-        });
-    } catch (error) {
-        console.error('Error al guardar en JSONBin:', error);
-    }
-}
-
-// --- ENDPOINT DE SUSCRIPCIÓN ---
-app.post('/subscribe', async (req, res) => {
+// --- ENDPOINT DE SUSCRIPCIÓN LOCAL ---
+app.post('/subscribe', (req, res) => {
     const subscription = req.body;
     
-    let savedSubscriptions = await obtenerSuscripciones();
-    
-    // Evitar duplicados revisando el endpoint único del dispositivo
+    // Evitar duplicados
     const existe = savedSubscriptions.some(sub => sub.endpoint === subscription.endpoint);
     if (!existe) {
         savedSubscriptions.push(subscription);
-        await guardarSuscripciones(savedSubscriptions);
-        console.log('¡Nuevo dispositivo suscrito y guardado en la nube!');
+        console.log('¡Nuevo dispositivo suscrito localmente!');
     } else {
         console.log('El dispositivo ya estaba registrado.');
     }
@@ -91,10 +60,8 @@ bot.on('message', async (msg) => {
 
     if (mensajeTexto.startsWith('/')) return;
 
-    let savedSubscriptions = await obtenerSuscripciones();
-
     if (savedSubscriptions.length === 0) {
-        bot.sendMessage(chatId, `⚠️ No hay dispositivos vinculados en la nube.`);
+        bot.sendMessage(chatId, `⚠️ No hay dispositivos vinculados actualmente.`);
         return;
     }
 
@@ -106,7 +73,6 @@ bot.on('message', async (msg) => {
     });
 
     let suscripcionesActivas = [];
-    let huboCambios = false;
 
     for (let sub of savedSubscriptions) {
         try {
@@ -115,20 +81,16 @@ bot.on('message', async (msg) => {
             console.log('Notificación enviada con éxito');
         } catch (error) {
             console.error('Error al enviar la notificación push:', error);
-            // Si Apple rechaza porque la app fue borrada (410 o 404), la limpiamos
-            if (error.statusCode === 410 || error.statusCode === 404) {
-                console.log('Dispositivo fantasma detectado y purgado de la nube.');
-                huboCambios = true;
-            } else {
+            // Si la app fue borrada (410 o 404), la purgamos de la memoria
+            if (error.statusCode !== 410 && error.statusCode !== 404) {
                 suscripcionesActivas.push(sub);
+            } else {
+                console.log('Dispositivo fantasma eliminado automáticamente.');
             }
         }
     }
-
-    // Actualizar la nube si algún dispositivo fantasma fue eliminado
-    if (huboCambios || savedSubscriptions.length !== suscripcionesActivas.length) {
-        await guardarSuscripciones(suscripcionesActivas);
-    }
+    
+    savedSubscriptions = suscripcionesActivas;
 });
 
 const PORT = process.env.PORT || 3000;
