@@ -1,3 +1,4 @@
+
 const express = require('express');
 const TelegramBot = require('node-telegram-bot-api');
 const webpush = require('web-push');
@@ -206,20 +207,36 @@ bot.on('message', msg => {
         // ENVIAR A TODOS LOS DISPOSITIVOS
         for (const row of rows) {
 
+            const host = new URL(row.endpoint).hostname;
+
             try {
-                await webpush.sendNotification(
+                const result = await webpush.sendNotification(
                     row.subscription,
                     payload,
                     {
-                        timeout: 15000
+                        timeout: 15000,
+                        urgency: 'high',
+                        TTL: 86400
                     }
                 );
 
                 sent++;
 
+                console.log(
+                    "Push aceptado:",
+                    host,
+                    result.statusCode
+                );
+
             } catch (e) {
 
                 failed++;
+
+                console.error(
+                    "Push fallido:",
+                    host,
+                    e.statusCode || e.code || "Error de red"
+                );
 
                 // ELIMINAR SUSCRIPCIONES CADUCADAS
                 if (
